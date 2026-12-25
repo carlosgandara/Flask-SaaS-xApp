@@ -66,11 +66,15 @@ def main():
     checked = subprocess.run([sys.executable, '-m', 'flask', '--app', 'app', 'app-check'], cwd=ROOT)
     if checked.returncode:
         return 1
-    return supervise([
+    commands = [
         ('billing worker', [sys.executable, '-m', 'flask', '--app', 'app', 'billing-worker']),
         ('web server', [sys.executable, '-m', 'gunicorn', '--bind', f'0.0.0.0:{port}',
                         '--workers', '1', '--graceful-timeout', '10', 'app:app']),
-    ], stopping)
+    ]
+    if os.getenv('BILLING_WORKER_PAUSED') == '1':
+        print('Billing worker paused by configuration.', flush=True)
+        commands = [cmd for cmd in commands if cmd[0] != 'billing worker']
+    return supervise(commands, stopping)
 
 
 if __name__ == '__main__':
